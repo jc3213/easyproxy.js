@@ -1,25 +1,16 @@
 class EasyProxy {
     static #instances = new Set();
-    static #etld = new Set([ 'ac', 'co', 'com', 'edu', 'go', 'gov', 'ne', 'net', 'or', 'org', 'sch' ]);
-    static #pacScript = `
-function FindProxyForURL(url, host) {
-    for (;;) {
-        var proxy = RULES[host];
-
-        if (proxy) {
-            return proxy;
-        }
-
-        var dot = host.indexOf(".");
-
-        if (dot < 0) {
-            return "DIRECT";
-        }
-
-        host = host.substring(dot + 1);
-    }
-}
-`;
+    static #tlds = new Set([ 'ac', 'co', 'com', 'edu', 'go', 'gov', 'ne', 'net', 'or', 'org', 'sch' ]);
+    static #pacScript = '\n\
+function FindProxyForURL(url, host) {\n\
+    for (;;) {\n\
+        var proxy = RULES[host];\n\n\
+        if (proxy) {\n            return proxy;\n        }\n\n\
+        var dot = host.indexOf(".");\n\n\
+        if (dot < 0) {\n            return "DIRECT";\n        }\n\n\
+        host = host.substring(dot + 1);\n\
+    }\n\
+}';
 
     static getScript(instances) {
         let proxies = [];
@@ -77,7 +68,7 @@ function FindProxyForURL(url, host) {
         let sld = array.at(-2);
         let tld = array.at(-1);
 
-        if (sbd && EasyProxy.#etld.has(sld)) {
+        if (sbd && EasyProxy.#tlds.has(sld)) {
             return sbd + '.' + sld + '.' +tld;
         }
 
@@ -102,7 +93,7 @@ function FindProxyForURL(url, host) {
     getScript(proxy) {
         let rules = this.#ruleMap.get(proxy);
 
-        if (!rules || rules.size === 0) {
+        if (rules === undefined || rules.size === 0) {
             return 'function FindProxyForURL(url, host) {\n    return "DIRECT";\n}\n';
         }
 
@@ -126,7 +117,9 @@ function FindProxyForURL(url, host) {
 
         if (oldRules) {
             for (let i of oldRules) {
-                delete routing[i];
+                if (routing[i] === proxy) {
+                    delete routing[i];
+                }
             }
         }
 
@@ -135,23 +128,25 @@ function FindProxyForURL(url, host) {
             return true;
         }
 
-        let newRules = new Set(rules);
+        let newSet = new Set();
 
-        for (let r of newRules) {
-            let findProxy = routing[r];
+        for (let i = 0, l = rules.length; i < l; i++) {
+            let rule = rules[i];
+            let findProxy = routing[rule];
 
             if (findProxy !== undefined && findProxy !== proxy) {
                 let lastRules = ruleMap.get(findProxy);
 
                 if (lastRules) {
-                    lastRules.delete(r);
+                    lastRules.delete(rule);
                 }
             }
 
-            routing[r] = proxy;
+            routing[rule] = proxy;
+            newSet.add(rule);
         }
 
-        ruleMap.set(proxy, newRules);
+        ruleMap.set(proxy, newSet);
         return true;
     }
 
@@ -166,7 +161,9 @@ function FindProxyForURL(url, host) {
         let routing = this.#routing;
 
         for (let r of rules) {
-            delete routing[r];
+            if (routing[r] === proxy) {
+                delete routing[r];
+            }
         }
 
         ruleMap.delete(proxy);
@@ -202,20 +199,12 @@ function FindProxyForURL(url, host) {
     }
 
     addRule(proxy, rule) {
-        let routing = this.#routing;
-        let findProxy = routing[rule];
-
-        if (findProxy !== undefined) {
-            return false;
-        }
-
         let ruleMap = this.#ruleMap;
-        let rules = ruleMap.get(proxy);
+        let ruleSet = ruleMap.get(proxy);
 
-        if (rules) {
-            rules.add(rule);
-        } else {
-            ruleMap.set(proxy, new Set([rule]));
+        if (ruleSet === undefined) {
+            ruleSet = new Set();
+            ruleMap.set(proxy, ruleSet);
         }
 
         routing[rule] = proxy;
@@ -265,14 +254,16 @@ function FindProxyForURL(url, host) {
     clearRules(proxy) {
         let ruleMap = this.#ruleMap;
         let routing = this.#routing;
-        let rules = ruleMap.get(proxy);
+        let ruleSet = ruleMap.get(proxy);
 
-        if (rules) {
-            for (let r of rules) {
-                delete routing[r];
+        if (ruleSet) {
+            for (let r of ruleSet) {
+                if (routing[r] === proxy) {
+                    delete routing[r];
+                }
             }
 
-            rules.clear();
+            ruleSet.clear();
             return true;
         }
 
@@ -280,11 +271,19 @@ function FindProxyForURL(url, host) {
             return false;
         }
 
-        for (let k of ruleMap.keys()) {
-            ruleMap.get(k).clear();
+        for (let entries of ruleMap) {
+            let lastProxy = entries[0];
+            let lastSet = entries[1];
+
+            for (let l of lastSet) {
+                if (routing[l] === lastProxy) {
+                    delete routing[l];
+                }
+            }
+
+            lastSet.clear();
         }
 
-        this.#routing = {};
         return true;
     }
 
