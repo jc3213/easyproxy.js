@@ -392,7 +392,7 @@ export const EasyProxy = {
     },
 
     removeDirectRule(rule) {
-        return removeRule(skipMap, skipRules, 'DIRECT', rule);
+        return removeRule(skipSet, skipRules, 'DIRECT', rule);
     },
 
     hasRule(rule) {
