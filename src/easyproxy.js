@@ -264,30 +264,37 @@ function FindProxyForURL(url, host) {\n\
     clearRules(proxy) {
         let ruleMap = this.#ruleMap;
         let routing = this.#routing;
-        let ruleSet = ruleMap.get(proxy);
 
-        if (ruleSet) {
-            for (let r of ruleSet) {
-                if (routing[r] === proxy) {
-                    delete routing[r];
+        if (typeof proxy === 'string') {
+            let ruleSet = ruleMap.get(proxy);
+
+            if (ruleSet !== undefined) {
+                if (ruleSet.size > 0) {
+                    for (let r of ruleSet) {
+                        delete routing[r];
+                    }
+
+                    ruleSet.clear();
                 }
-            }
 
-            ruleSet.clear();
-            return true;
+                return true;
+            }
         }
 
-        if (proxy !== null && proxy !== undefined) {
+        if (proxy === undefined || proxy === null) {
+            proxy = ruleMap.keys();
+        } else if (!Array.isArray(proxy)) {
             return false;
         }
 
-        for (let entries of ruleMap) {
-            let lastProxy = entries[0];
-            let lastSet = entries[1];
-
-            for (let l of lastSet) {
-                if (routing[l] === lastProxy) {
-                    delete routing[l];
+        for (let p of proxy) {
+            let lastSet = ruleMap.get(p);
+            
+            if (lastSet.size > 0) {
+                for (let l of lastSet) {
+                    if (routing[l] === proxy) {
+                        delete routing[l];
+                    }
                 }
             }
 
