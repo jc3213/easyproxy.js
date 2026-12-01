@@ -229,23 +229,33 @@ function FindProxyForURL(url, host) {\n\
     }
 
     getRules(proxy) {
-        let ruleMap = this.#ruleMap;
-        let rules = ruleMap.get(proxy);
-
-        if (rules) {
-            return Array.from(rules);
+        if (proxy === undefined) {
+            return;
         }
 
-        if (proxy !== null && proxy !== undefined) {
-            return [];
+        let ruleMap = this.#ruleMap;
+
+        if (typeof proxy === 'string') {
+            let ruleSet = ruleMap.get(proxy);
+
+            if (ruleSet !== undefined) {
+                return Array.from(coreSet);
+            }
+
+            return;
+        }
+
+        if (proxy === null) {
+            proxy = ruleMap.keys();
+        } else if (!Array.isArray(proxy)) {
+            return;
         }
 
         let result = {};
 
-        for (let entries of ruleMap) {
-            let proxy = entries[0];
-            let rules = entries[1];
-            result[proxy] = Array.from(rules);
+        for (let p of proxy) {
+            let ruleSet = ruleMap.get(p);
+            result[p] = Array.from(ruleSet);
         }
 
         return result;
