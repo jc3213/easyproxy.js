@@ -109,11 +109,11 @@ const result = router.hasRule(rule | string"");
 ### getRules
 ```javascript
 const rules = router.getRules(proxy | string"");
-// Array[]
+// Array
 ```
 
 ```javascript
-const object = router.getRules();
+const object = router.getRules(proxy | array[] | null);
 // Object{}
 ```
 
