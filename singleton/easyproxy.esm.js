@@ -111,10 +111,6 @@ function removeProxyRule(ruleMap, RULES, proxy, rule) {
 }
 
 function getRules(ruleMap, proxy) {
-    if (proxy === undefined) {
-        return;
-    }
-
     if (typeof proxy === 'string') {
         let ruleSet = ruleMap.get(proxy);
 
