@@ -207,21 +207,63 @@ function FindProxyForURL(url, host) {\n\
             ruleMap.set(proxy, ruleSet);
         }
 
-        routing[rule] = proxy;
-        return true;
+        if (Array.isArray(rule)) {
+            let added = false;
+
+            for (let i = 0, l = rule.length; i < l; i++) {
+                let r = rule[i];
+
+                if (routing[r] === undefined) {
+                    added = true;
+                    routing[r] = proxy;
+                    ruleSet.add(r);
+                }
+            }
+
+            return added;
+        } else if (typeof rule === 'string') {
+            if (routing[rule] === undefined) {
+                routing[rule] = proxy;
+                ruleSet.add(rule);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     removeRule(proxy, rule) {
-        let routing = this.#routing;
-        let findProxy = routing[rule];
+        let ruleSet = this.#ruleMap.get(proxy);
 
-        if (findProxy === undefined || findProxy !== proxy) {
+        if (ruleSet === undefined) {
             return false;
         }
 
-        this.#ruleMap.get(proxy).delete(rule);
-        delete routing[rule];
-        return true;
+        let routing = this.#routing;
+
+        if (Array.isArray(rule)) {
+            let removed = false;
+
+            for (let i = 0, l = rule.length; i < l; i++) {
+                let r = rule[i];
+
+                if (routing[r] === proxy) {
+                    removed = true;
+                    delete routing[r];
+                    ruleSet.delete(r);
+                }
+            }
+
+            return removed;
+        } else if (typeof rule === 'string') {
+            if (routing[rule] === proxy) {
+                delete routing[rule];
+                ruleSet.delete(rule);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     hasRule(rule) {
